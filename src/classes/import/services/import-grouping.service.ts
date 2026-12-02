@@ -16,6 +16,15 @@ export class ImportGroupingService {
    * @param rawStudents Danh sách dữ liệu sinh viên thô đã được trích xuất từ file.
    * @returns Danh sách các nhóm lớp thi (ExamSessionGroup) đã được gom nhóm và sắp xếp theo thứ tự xuất hiện trong file.
    */
+
+  // Danh sách phẳng (Mảng sinh viên thô)
+  // [ SV1 (Phòng 301, 7h30), SV2 (Phòng 301, 7h30), SV3 (Phòng 302, 9h30) ]
+  //                            │
+  //                            ▼ (groupIntoExamSessions)
+  // Nhóm 1 (Phòng 301, 7h30): [ SV1, SV2 ]
+  // Nhóm 2 (Phòng 302, 9h30): [ SV3 ]
+
+
   public groupIntoExamSessions(rawStudents: RawStudentData[]): ExamSessionGroup[] {
     const groups = new Map<string, ExamSessionGroup>();
 
@@ -30,8 +39,10 @@ export class ImportGroupingService {
       if (examTime) {
         examTime = examTime.trim();
         // Chuẩn hóa '16h00' -> '16:00' và xóa khoảng trắng quanh dấu '-' để đồng nhất
+        // (ví dụ '07:00 - 09:00' -> '07:00-09:00')
         examTime = examTime.replace(/(\d)h(\d)/gi, '$1:$2').replace(/\s*-\s*/g, '-');
         const num = Number(examTime);
+        // Kiểm tra nếu là số (Excel serial time) -> convert sang HH:mm:ss
         if (!isNaN(num) && num >= 0 && num < 1) {
           let totalSeconds = Math.round(num * 24 * 60 * 60);
           const h = Math.floor(totalSeconds / 3600);
@@ -40,22 +51,24 @@ export class ImportGroupingService {
           const s = totalSeconds % 60;
           examTime = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
         } else {
+          // Nếu là chuỗi dạng '7:30' hoặc '07:30' -> đệm thêm số 0 và giây ':00' -> '07:30:00'
           const timeParts = examTime.split(':');
           if (timeParts.length >= 2) {
             let hours = timeParts[0];
             let minutes = timeParts[1];
             let seconds = timeParts.length >= 3 ? timeParts[2] : '00';
-            
+
             if (hours.length === 1) hours = `0${hours}`;
             if (minutes.length === 1) minutes = `0${minutes}`;
             if (seconds.length === 1) seconds = `0${seconds}`;
-            
+
             examTime = `${hours}:${minutes}:${seconds}`;
           }
         }
         student.examTime = examTime;
       }
 
+      // Chuẩn hóa dấu phẩy thành dấu chấm (ví dụ kíp '1,2' hoặc số thập phân)
       if (examShift) {
         examShift = examShift.trim().replace(',', '.');
         student.examShift = examShift;

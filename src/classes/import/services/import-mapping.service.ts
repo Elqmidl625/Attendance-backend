@@ -3,14 +3,19 @@ import { RawStudentData, ResolvedImportMapping, ParsedImportData } from '../impo
 
 @Injectable()
 export class ImportMappingService {
+  // ^        → Bắt đầu chuỗi
+  // 20       → Bắt đầu bằng "20"
+  // \d{2}    → Tiếp theo là đúng 2 chữ số (năm nhập học: 00→99)
+  // [a-zA-Z0-9]* → Sau đó là 0 hoặc nhiều chữ/số
+  // $        → Kết thúc chuỗi
   private static readonly MSSV_PATTERN = /^20\d{2}[a-zA-Z0-9]*$/;
 
   private normalizeForCompare(value: string): string {
     return value
       .toLowerCase()
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-z0-9]/g, '');
+      .normalize('NFD')           // Tách các ký tự Unicode thành dạng phân tích (ví dụ: 'é' thành 'e' + dấu sắc)
+      .replace(/[̀-ͯ]/g, '')        // Loại bỏ dấu thanh, dấu mũ ...
+      .replace(/[^a-z0-9]/g, ''); // Loại bỏ ký tự đặc biệt, giữ lại chữ và số
   }
 
   private isValidMssv(value: string): boolean {
@@ -18,12 +23,14 @@ export class ImportMappingService {
   }
 
   private findHeaderByAliases(headers: string[], aliases: string[]): string | undefined {
+    // Vòng 1 (khớp chính xác)
     for (const alias of aliases) {
       const normalizedAlias = this.normalizeForCompare(alias);
       const exact = headers.find((header) => this.normalizeForCompare(header) === normalizedAlias);
       if (exact) return exact;
     }
 
+    // Vòng 2 (chứa chuỗi con)
     for (const alias of aliases) {
       const normalizedAlias = this.normalizeForCompare(alias);
       const contains = headers.find((header) => this.normalizeForCompare(header).includes(normalizedAlias));
@@ -170,18 +177,21 @@ export class ImportMappingService {
     for (const row of rows) {
       const rowNumber = row.__rowNumber;
 
+      // Lấy giá trị ô, chuyển thành string
       const getValue = (column?: string): string => {
         if (!column) return '';
         const val = row[column];
         return val !== undefined && val !== null ? String(val).trim() : '';
       };
 
+      // Giống getValue nhưng trả undefined thay vì '' nếu không có
       const getOptionalValue = (column?: string): string | undefined => {
         if (!column) return undefined;
         const val = row[column];
         return val !== undefined && val !== null ? String(val).trim() || undefined : undefined;
       };
 
+      // Lấy ngày tháng
       const getDateValue = (column?: string): Date | undefined => {
         const val = getOptionalValue(column);
         if (!val) return undefined;
@@ -311,6 +321,7 @@ export class ImportMappingService {
     }
 
     // Try Excel serial date (days since 1899-12-30, including fractional time)
+    // Excel lưu ngày dưới dạng số nguyên (serial number) chứ không phải chuỗi. VD: 45291 = ngày 31/12/2023. Code xử lý đặc biệt trường hợp này.
     const serial = Number(trimmed);
     if (Number.isFinite(serial) && serial > 0 && serial < 2958465) {
       const wholeDays = Math.floor(serial);

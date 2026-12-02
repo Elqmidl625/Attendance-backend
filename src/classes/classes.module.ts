@@ -18,6 +18,7 @@ import { ImportDuplicateService } from './import/services/import-duplicate.servi
 import { ImportHistoryService } from './import/services/import-history.service';
 import { ImportGroupingService } from './import/services/import-grouping.service';
 import { ImportPersistenceService } from './import/services/import-persistence.service';
+import { ExamPdfExportService } from './services/exam-pdf-export.service';
 import { ClassAttendanceService } from './attendance/attendance.service';
 import { AiFaceService } from './attendance/ai-face.service';
 import { ClassDashboardService } from './dashboard/dashboard.service';
@@ -68,6 +69,7 @@ import { ShareLinkSignatureMiddleware } from './share/middlewares/share-link-sig
     ImportHistoryService,
     ImportGroupingService,
     ImportPersistenceService,
+    ExamPdfExportService,
   ],
   exports: [ClassesService], // Export để có thể dùng trong module khác
 })

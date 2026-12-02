@@ -8,11 +8,13 @@ export class GoogleSheetParserService {
     const csvExportUrl = this.buildGoogleSheetCsvExportUrl(spreadsheetId, gid);
 
     try {
+      // Gửi HTTP GET đến Google để tải file
       const response = await axios.get<ArrayBuffer>(csvExportUrl, {
         responseType: 'arraybuffer',
         timeout: 15000,
       });
 
+      // Nếu là sheet riêng tư (chưa chia sẻ) --> Google trả về trang HTML đăng nhập
       const contentType = String(response.headers['content-type'] ?? '').toLowerCase();
       if (contentType.includes('text/html')) {
         throw new BadRequestException(
@@ -23,12 +25,17 @@ export class GoogleSheetParserService {
       return Buffer.from(response.data);
     } catch (error) {
       if (error instanceof BadRequestException) {
+        // BadRequestException do mình throw --> giữ nguyên
         throw error;
       }
+      // BadRequestException do axios throw (lỗi mạng, 404, 403,timeout,...) --> throw BadRequestException mới
       throw new BadRequestException('Không thể tải dữ liệu từ Google Sheet. Vui lòng kiểm tra link và quyền truy cập.');
     }
   }
 
+  // Cấu trúc của URL google sheet: https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit#gid=123456789
+  // spreadsheetId — ID của file Google Sheet
+  // gid — ID của sheet tab cụ thể (mỗi tab có 1 gid riêng)
   private parseGoogleSheetLink(googleSheetUrl: string): { spreadsheetId: string; gid: string } {
     const normalizedUrl = googleSheetUrl.trim();
     if (!normalizedUrl) {
@@ -37,7 +44,7 @@ export class GoogleSheetParserService {
 
     let parsedUrl: URL;
     try {
-      parsedUrl = new URL(normalizedUrl);
+      parsedUrl = new URL(normalizedUrl);   // Phân tích URL thành các phần riêng biệt.
     } catch {
       throw new BadRequestException('URL Google Sheet không hợp lệ');
     }
@@ -46,6 +53,8 @@ export class GoogleSheetParserService {
       throw new BadRequestException('Chi ho tro URL thuoc domain docs.google.com');
     }
 
+    // match[0] = "/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"  // toàn bộ phần khớp
+    // match[1] = "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"                  // nhóm bắt (trong ngoặc)
     const match = parsedUrl.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
     const spreadsheetId = match?.[1];
     if (!spreadsheetId) {

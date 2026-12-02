@@ -24,7 +24,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     @InjectRepository(UserEntity)
     private readonly usersRepository: Repository<UserEntity>,
-  ) {}
+  ) { }
 
   async login(dto: LoginDto, clientIp = 'unknown'): Promise<{ access_token: string }> {
     const { email, password } = dto;

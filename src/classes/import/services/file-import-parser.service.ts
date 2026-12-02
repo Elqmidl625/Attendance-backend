@@ -11,6 +11,7 @@ export class FileImportParserService {
     return String(value ?? '').trim();
   }
 
+  // Tìm dòng tiêu đề (Dòng đầu tiên có >= 2 ô không rỗng)
   private detectHeaderRow(rawRows: unknown[][]): number {
     const limit = Math.min(rawRows.length, 10);
     for (let index = 0; index < limit; index += 1) {
@@ -34,6 +35,7 @@ export class FileImportParserService {
     }
   }
 
+  // Điều phối theo đuôi file
   async parseFile(file: Express.Multer.File): Promise<{ parsedData: ParsedImportData; sourceType: SourceType }> {
     if (!file) {
       throw new BadRequestException('Không có file nào được upload');
@@ -69,7 +71,7 @@ export class FileImportParserService {
 
   private async parseExcelFile(buffer: Buffer): Promise<ParsedImportData> {
     const workbook = XLSX.read(buffer, { type: 'buffer' });
-    const sheetName = workbook.SheetNames[0];
+    const sheetName = workbook.SheetNames[0]; // Lấy sheet đầu tiên
     if (!sheetName) {
       throw new BadRequestException('File Excel không có sheet dữ liệu');
     }
@@ -167,7 +169,7 @@ export class FileImportParserService {
 
   private parseJsonFile(buffer: Buffer): ParsedImportData {
     const jsonString = buffer.toString('utf-8');
-    const data = JSON.parse(jsonString);
+    const data = JSON.parse(jsonString); // Chuyển chuỗi → object/mảng JavaScript
     const list = Array.isArray(data) ? data : [data];
     const rows: ImportRow[] = [];
     const headersSet = new Set<string>();
@@ -179,7 +181,7 @@ export class FileImportParserService {
 
       if (item && typeof item === 'object') {
         Object.entries(item).forEach(([key, value]) => {
-          const cleanedKey = this.cleanCellValue(key);
+          const cleanedKey = this.cleanCellValue(key); // Xóa khoảng trắng trong tên key
           headersSet.add(cleanedKey);
           row[cleanedKey] = value;
         });

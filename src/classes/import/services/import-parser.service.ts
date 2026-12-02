@@ -8,11 +8,12 @@ import { FileImportParserService } from './file-import-parser.service';
 import { GoogleSheetParserService } from './google-sheet-parser.service';
 
 @Injectable()
+// ImportParserService không tự làm gì — chỉ là trung gian gọi sang 2 service kia. Mục đích: code bên ngoài chỉ cần biết 1 service duy nhất.
 export class ImportParserService {
   constructor(
     private readonly fileImportParserService: FileImportParserService,
     private readonly googleSheetParserService: GoogleSheetParserService,
-  ) {}
+  ) { }
 
   inferSourceType(fileExtension?: string): SourceType {
     return this.fileImportParserService.inferSourceType(fileExtension);

@@ -17,7 +17,7 @@ export class ImportPersistenceService {
     private readonly studentsRepository: Repository<StudentEntity>,
     private readonly importDuplicateService: ImportDuplicateService,
     private readonly importHistoryService: ImportHistoryService,
-  ) {}
+  ) { }
 
   /**
    * Tạo một bản ghi lớp thi (Exam Session) mới từ dữ liệu nhóm đã được phân loại.
@@ -217,12 +217,12 @@ export class ImportPersistenceService {
           for (const [existingId, groupsToMerge] of existingToGroups.entries()) {
             const existing = existingMap.get(existingId)!;
             const mergedGroup = { ...groupsToMerge[0] };
-            
+
             if (groupsToMerge.length > 1) {
               mergedGroup.students = groupsToMerge.flatMap(g => g.students);
               mergedGroup.importOrder = Math.min(...groupsToMerge.map(g => g.importOrder));
             }
-            
+
             await this.updateExamSessionFromGroup(existing, mergedGroup, userId, manager);
             classIds.push(existing.id);
             classOrders.push({ classId: existing.id, importOrder: mergedGroup.importOrder });
@@ -262,7 +262,7 @@ export class ImportPersistenceService {
 
       const isUpdateAction = hasDuplicates && duplicateAction === 'update_existing';
       const actionEnum = isUpdateAction ? ImportAction.UPDATED : ImportAction.CREATED;
-      
+
       let aggregatedChangesSummary: import('../entities/import-history.entity').ImportChangesSummary | null = null;
       if (isUpdateAction) {
         const tempSummary: import('../entities/import-history.entity').ImportChangesSummary = {
