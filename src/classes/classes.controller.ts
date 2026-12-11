@@ -5,14 +5,16 @@ import {
   Delete,
   Param,
   Body,
+  Query,
   Req,
   Res,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { ClassesService } from './classes.service';
 import { ExamPdfExportService } from './services/exam-pdf-export.service';
+import { StudentSearchService, type StudentSearchResponse } from './services/student-search.service';
 import { ExportExamPdfDto } from './dto/export-exam-pdf.dto';
 import type { Class, Student, ClassWithStudents } from '../common/types';
 import { extractUserId } from '../common/utils/request-parser.util';
@@ -24,7 +26,29 @@ export class ClassesController {
   constructor(
     private readonly classesService: ClassesService,
     private readonly examPdfExportService: ExamPdfExportService,
+    private readonly studentSearchService: StudentSearchService,
   ) {}
+
+  @Get('students/search')
+  @ApiOperation({ summary: 'Tìm kiếm sinh viên xuyên suốt các lớp / file Excel đã upload' })
+  @ApiQuery({ name: 'q', required: true, description: 'Từ khóa tìm kiếm (MSSV hoặc Họ tên, tối thiểu 2 ký tự)' })
+  @ApiQuery({ name: 'importHistoryId', required: false, description: 'UUID bản ghi import để lọc trong 1 file Excel cụ thể' })
+  @ApiQuery({ name: 'limit', required: false, description: 'Số kết quả tối đa (mặc định 50, tối đa 100)' })
+  @ApiResponse({ status: 200, description: 'Danh sách sinh viên khớp kèm thông tin phòng thi' })
+  async searchStudents(
+    @Query('q') q: string,
+    @Query('importHistoryId') importHistoryId: string | undefined,
+    @Query('limit') limit: string | undefined,
+    @Req() req: any,
+  ): Promise<StudentSearchResponse> {
+    const userId = extractUserId(req);
+    return this.studentSearchService.searchStudents(
+      userId,
+      q,
+      importHistoryId,
+      limit ? Number(limit) : 50,
+    );
+  }
 
   @Post('export-pdf')
   @ApiOperation({ summary: 'Xuất file PDF danh sách thí sinh dự thi chuẩn form Đại học Bách Khoa Hà Nội' })
