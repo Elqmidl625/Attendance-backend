@@ -197,6 +197,7 @@ export class ClassDashboardService {
       .createQueryBuilder('cls')
       .select('DISTINCT cls.semester', 'semester')
       .where('cls.userId = :userId', { userId })
+      .andWhere('cls.isArchived = :isArchived', { isArchived: false })
       .orderBy('cls.semester', 'DESC')
       .getRawMany<{ semester: string }>();
     return rows.map((r) => r.semester);
@@ -244,6 +245,7 @@ export class ClassDashboardService {
         'cls.examShift',
       ])
       .where('cls.userId = :userId', { userId })
+      .andWhere('cls.isArchived = :isArchived', { isArchived: false })
       .orderBy('cls.examDate', 'ASC');
 
     const allExamsRows = await allExamsQb.getMany();

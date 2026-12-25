@@ -48,6 +48,7 @@ CREATE TABLE classes (
     department VARCHAR(255) NOT NULL,
     instructor VARCHAR(255) NOT NULL,
     import_order INT NOT NULL DEFAULT 0,
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_classes_user
@@ -58,6 +59,7 @@ CREATE TABLE classes (
 
 -- Indexes for classes
 CREATE INDEX idx_classes_user_semester_course ON classes (user_id, semester, course_code);
+CREATE INDEX idx_classes_user_archived ON classes (user_id, is_archived);
 CREATE INDEX idx_classes_exam_date_room_time ON classes (exam_date, exam_room, exam_time);
 
 -- Students table (Exam Session Students) - UPDATED

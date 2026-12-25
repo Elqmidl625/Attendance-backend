@@ -67,6 +67,14 @@ export class ClassesService {
     return this.classQueryService.remove(id, userId);
   }
 
+  async setArchiveStatus(
+    userId: string,
+    classIds: string[],
+    isArchived: boolean,
+  ): Promise<{ updatedCount: number; isArchived: boolean }> {
+    return this.classQueryService.setArchiveStatus(userId, classIds, isArchived);
+  }
+
   async importClass(
     file: Express.Multer.File,
     userId: string,

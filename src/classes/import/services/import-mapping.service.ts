@@ -3,12 +3,10 @@ import { RawStudentData, ResolvedImportMapping, ParsedImportData } from '../impo
 
 @Injectable()
 export class ImportMappingService {
-  // ^        → Bắt đầu chuỗi
-  // 20       → Bắt đầu bằng "20"
-  // \d{2}    → Tiếp theo là đúng 2 chữ số (năm nhập học: 00→99)
-  // [a-zA-Z0-9]* → Sau đó là 0 hoặc nhiều chữ/số
-  // $        → Kết thúc chuỗi
-  private static readonly MSSV_PATTERN = /^20\d{2}[a-zA-Z0-9]*$/;
+  // Hỗ trợ đầy đủ MSSV HUST: SV chính quy (20230001), SV nước ngoài đuôi S (20260145S),
+  // học viên cao học đuôi E (20260145E), đào tạo liên tục đuôi P (20260145P),
+  // tiền tố chữ M/P/T hoặc kiểu cũ 2024T0007; chặn rác / map nhầm cột (học kỳ, mã HP như IT1110Q, họ tên...).
+  private static readonly MSSV_PATTERN = /^(?=(?:.*\d){6,})[A-Za-z0-9]{7,15}$/;
 
   private normalizeForCompare(value: string): string {
     return value

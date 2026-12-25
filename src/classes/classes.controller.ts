@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Param,
   Body,
@@ -13,9 +14,11 @@ import {
 import type { Response } from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { ClassesService } from './classes.service';
+import { ClassQueryService } from './class-query.service';
 import { ExamPdfExportService } from './services/exam-pdf-export.service';
 import { StudentSearchService, type StudentSearchResponse } from './services/student-search.service';
 import { ExportExamPdfDto } from './dto/export-exam-pdf.dto';
+import { ArchiveClassesDto } from './dto/archive-classes.dto';
 import type { Class, Student, ClassWithStudents } from '../common/types';
 import { extractUserId } from '../common/utils/request-parser.util';
 
@@ -25,6 +28,7 @@ import { extractUserId } from '../common/utils/request-parser.util';
 export class ClassesController {
   constructor(
     private readonly classesService: ClassesService,
+    private readonly classQueryService: ClassQueryService,
     private readonly examPdfExportService: ExamPdfExportService,
     private readonly studentSearchService: StudentSearchService,
   ) {}
@@ -71,6 +75,18 @@ export class ClassesController {
 
     stream.pipe(res);
     (stream as any).end();
+  }
+
+  @Patch('archive')
+  @ApiOperation({ summary: 'Lưu trữ (ẩn) hoặc khôi phục một/nhiều lớp thi' })
+  @ApiBody({ type: ArchiveClassesDto })
+  @ApiResponse({ status: 200, description: 'Cập nhật trạng thái lưu trữ thành công' })
+  async setArchiveStatus(
+    @Body() body: ArchiveClassesDto,
+    @Req() req: any,
+  ): Promise<{ updatedCount: number; isArchived: boolean }> {
+    const userId = extractUserId(req);
+    return this.classQueryService.setArchiveStatus(userId, body.classIds, body.isArchived);
   }
 
   @Get()

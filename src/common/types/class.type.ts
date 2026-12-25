@@ -19,6 +19,7 @@ export interface Class {
   department: string; // Đơn vị giảng dạy
   instructor: string; // Giảng viên
   importOrder: number; // Thứ tự import
+  isArchived?: boolean; // TRUE nếu lớp đã được lưu trữ (ẩn)
   createdAt: Date;
   shareLink?: { isActive: boolean; requireLogin: boolean };
 }

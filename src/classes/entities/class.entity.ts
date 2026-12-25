@@ -61,6 +61,9 @@ export class ClassEntity {
   @Column({ name: 'import_order', type: 'int', default: 0 })
   importOrder!: number;
 
+  @Column({ name: 'is_archived', type: 'boolean', default: false })
+  isArchived!: boolean;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamp' })
   createdAt!: Date;
 

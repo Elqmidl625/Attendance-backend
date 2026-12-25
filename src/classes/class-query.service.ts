@@ -43,6 +43,7 @@ export class ClassQueryService {
       department: entity.department,
       instructor: entity.instructor,
       importOrder: entity.importOrder,
+      isArchived: Boolean(entity.isArchived),
       createdAt: entity.createdAt,
     }));
   }
@@ -66,6 +67,7 @@ export class ClassQueryService {
       .addSelect('c.department', 'department')
       .addSelect('c.instructor', 'instructor')
       .addSelect('c.importOrder', 'importOrder')
+      .addSelect('c.isArchived', 'isArchived')
       .addSelect('c.createdAt', 'createdAt')
       .addSelect('COUNT(s.id)', 'studentCount')
       .addSelect('MAX(CAST(sl.isActive AS INT))', 'shareIsActive')
@@ -86,6 +88,7 @@ export class ClassQueryService {
         department: string;
         instructor: string;
         importOrder: number;
+        isArchived: boolean;
         createdAt: Date;
         studentCount: string;
         shareIsActive: number | null;
@@ -110,23 +113,26 @@ export class ClassQueryService {
       codeMap.get(classId)!.add(classCode);
     }
 
-    // Lấy distinct (classCode, instructor) của từng lớp để biết GV của từng mã lớp học
-    const instructorRows = await this.studentsRepository
-      .createQueryBuilder('s')
-      .select('s.classId', 'classId')
-      .addSelect('s.classCode', 'classCode')
-      .addSelect('s.instructor', 'instructor')
-      .where('s.classId IN (:...classIds)', { classIds })
-      .andWhere('s.instructor IS NOT NULL')
-      .andWhere("s.instructor != ''")
-      .distinct(true)
-      .getRawMany<{ classId: string; classCode: string; instructor: string }>();
-
-    // Map: classId → Record<classCode, instructor>
+    // Lấy distinct (classCode, instructor) nếu bảng students có cột instructor (an toàn với DB chưa migrate)
     const instructorMap = new Map<string, Record<string, string>>();
-    for (const { classId, classCode, instructor } of instructorRows) {
-      if (!instructorMap.has(classId)) instructorMap.set(classId, {});
-      instructorMap.get(classId)![classCode] = instructor;
+    try {
+      const instructorRows = await this.studentsRepository
+        .createQueryBuilder('s')
+        .select('s.classId', 'classId')
+        .addSelect('s.classCode', 'classCode')
+        .addSelect('s.instructor', 'instructor')
+        .where('s.classId IN (:...classIds)', { classIds })
+        .andWhere('s.instructor IS NOT NULL')
+        .andWhere("s.instructor != ''")
+        .distinct(true)
+        .getRawMany<{ classId: string; classCode: string; instructor: string }>();
+
+      for (const { classId, classCode, instructor } of instructorRows) {
+        if (!instructorMap.has(classId)) instructorMap.set(classId, {});
+        instructorMap.get(classId)![classCode] = instructor;
+      }
+    } catch {
+      // Fallback an toàn nếu bảng students trên server chưa có cột instructor
     }
 
     return rows.map((row) => ({
@@ -142,6 +148,7 @@ export class ClassQueryService {
       department: row.department,
       instructor: row.instructor,
       importOrder: row.importOrder,
+      isArchived: Boolean(row.isArchived),
       createdAt: row.createdAt,
       studentCount: Number(row.studentCount),
       classCodes: Array.from(codeMap.get(row.id) ?? []).sort(),
@@ -173,7 +180,27 @@ export class ClassQueryService {
       department: entity.department,
       instructor: entity.instructor,
       importOrder: entity.importOrder,
+      isArchived: Boolean(entity.isArchived),
       createdAt: entity.createdAt,
+    };
+  }
+
+  async setArchiveStatus(
+    userId: string,
+    classIds: string[],
+    isArchived: boolean,
+  ): Promise<{ updatedCount: number; isArchived: boolean }> {
+    const result = await this.classesRepository
+      .createQueryBuilder()
+      .update(ClassEntity)
+      .set({ isArchived })
+      .where('id IN (:...classIds)', { classIds })
+      .andWhere('userId = :userId', { userId })
+      .execute();
+
+    return {
+      updatedCount: result.affected ?? 0,
+      isArchived,
     };
   }
 
